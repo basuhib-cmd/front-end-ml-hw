@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Handwriting Classifier</title>
+  <style>
+    body {
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #1d3557, #457b9d);
+      color: #f1faee;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      margin: 0;
+    }
+    h1 {
+      margin-bottom: 0.5em;
+      text-align: center;
+    }
+    .card {
+      background: #fefefe;
+      color: #1d3557;
+      border-radius: 10px;
+      padding: 2em;
+      box-shadow: 0px 4px 20px rgba(0,0,0,0.2);
+      max-width: 400px;
+      width: 90%;
+      text-align: center;
+    }
+    input[type="file"] {
+      margin-top: 1em;
+      padding: 0.5em;
+      width: 100%;
+      border: 2px dashed #457b9d;
+      border-radius: 8px;
+      background: #f1faee;
+      color: #1d3557;
+      cursor: pointer;
+    }
+    button {
+      margin-top: 1.5em;
+      background: #1d3557;
+      color: #f1faee;
+      border: none;
+      padding: 0.75em 1.5em;
+      border-radius: 8px;
+      font-size: 1em;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+    button:hover {
+      background: #457b9d;
+    }
+    .preview {
+      margin-top: 1em;
+      max-width: 100%;
+      border-radius: 8px;
+      display: none;
+    }
+    .result {
+      margin-top: 1em;
+      font-weight: bold;
+      font-size: 1.1em;
+    }
+    .loading {
+      margin-top: 1em;
+      color: #457b9d;
+      font-style: italic;
+    }
+  </style>
+</head>
+<body>
+  <h1>🖋️ Handwriting Classifier</h1>
+  <div class="card">
+    <p>Upload an image of handwritten text below:</p>
+    <input type="file" id="imageInput" accept="image/*">
+    <img id="preview" class="preview" />
+    <button id="submitBtn">Classify Image</button>
+    <div id="loading" class="loading"></div>
+    <div id="result" class="result"></div>
+  </div>
+
+  <script>
+    const apiUrl = "[backend-ml-hand-writing-classifier.onrender.com](https://backend-ml-hand-writing-classifier.onrender.com/predict)";
+    const imageInput = document.getElementById("imageInput");
+    const preview = document.getElementById("preview");
+    const resultDiv = document.getElementById("result");
+    const loadingDiv = document.getElementById("loading");
+    const submitBtn = document.getElementById("submitBtn");
+
+    // Show preview of uploaded image
+    imageInput.addEventListener("change", () => {
+      const file = imageInput.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = e => {
+          preview.src = e.target.result;
+          preview.style.display = "block";
+        };
+        reader.readAsDataURL(file);
+      }
+    });
+
+    submitBtn.addEventListener("click", async () => {
+      const file = imageInput.files[0];
+      if (!file) {
+        alert("Please upload an image first!");
+        return;
+      }
+
+      const formData = new FormData();
+      formData.append("file", file);
+
+      resultDiv.textContent = "";
+      loadingDiv.textContent = "Analyzing handwriting...";
+
+      try {
+        const response = await fetch(apiUrl, {
+          method: "POST",
+          body: formData
+        });
+        const data = await response.json();
+
+        loadingDiv.textContent = "";
+        resultDiv.textContent = data.prediction
+          ? `Predicted Text: ${data.prediction}`
+          : "No prediction available.";
+      } catch (err) {
+        loadingDiv.textContent = "";
+        resultDiv.textContent = "Error: Could not connect to the API.";
+        console.error(err);
+      }
+    });
+  </script>
+</body>
+</html>
